@@ -89,6 +89,16 @@ export const usersApi = {
   update: (id: string, data: object) => api.patch(`/users/${id}`, data),
 }
 
+// ── Maritime (TC-MAR-01 to TC-MAR-04)
+export const maritimeApi = {
+  searchVessels: (params: { name?: string; imo?: string }) =>
+    api.get('/maritime/vessels/search', { params }),
+  getAIS: (vesselId: string) => api.get(`/maritime/vessels/${vesselId}/ais`),
+  getOwners: (vesselId: string) => api.get(`/maritime/vessels/${vesselId}/owners`),
+  listProviders: () => api.get('/maritime/providers'),
+  addProvider: (data: object) => api.post('/maritime/providers', data),
+}
+
 // ── Admin (super_admin only)
 export const adminApi = {
   listTenants:   ()                          => api.get('/admin/tenants'),

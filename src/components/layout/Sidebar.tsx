@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Search, FileText, Users, Settings, LogOut,
-  ShieldCheck, Database, BarChart3, ChevronRight,
+  ShieldCheck, Database, BarChart3, ChevronRight, Ship,
 } from 'lucide-react'
 import { cn } from '@/utils/cn'
 import { useAuthStore } from '@/store/authStore'
@@ -14,6 +14,7 @@ const navItems = [
   { to: '/reports', icon: FileText, label: 'Reports' },
   { to: '/audit', icon: Database, label: 'Audit Log' },
   { to: '/analytics', icon: BarChart3, label: 'Analytics' },
+  { to: '/maritime', icon: Ship, label: 'Maritime' },
 ]
 
 const adminItems = [

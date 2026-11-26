@@ -13,6 +13,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/settings':          'Settings',
   '/admin/users':       'User Management',
   '/admin/tenants':     'Tenant Management',
+  '/maritime':          'Maritime Screening',
 }
 
 export function AppLayout() {

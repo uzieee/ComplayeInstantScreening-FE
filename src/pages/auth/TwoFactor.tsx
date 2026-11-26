@@ -48,12 +48,17 @@ export default function TwoFactorPage() {
     setLoading(true)
     try {
       const res = await authApi.verify2FA(temp_token, code)
+      // Set token FIRST so the /me call has the Authorization header
+      useAuthStore.getState().setAuth(
+        { id: '', email: '', full_name: '', role: 'analyst', tenant_id: '', tenant_name: '', is_active: true, two_factor_enabled: false, created_at: '' },
+        res.data.access_token,
+      )
       const meRes = await authApi.me()
       setAuth(meRes.data, res.data.access_token)
       toast.success('Verified! Welcome back.')
       navigate('/dashboard')
     } catch (err) {
-      toast.error(extractError(err))
+      toast.error(extractError(err), { duration: 6000 })
       setDigits(['', '', '', '', '', ''])
       refs.current[0]?.focus()
     } finally {
