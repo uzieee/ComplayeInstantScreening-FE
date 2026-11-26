@@ -76,6 +76,7 @@ export const reportsApi = {
 
 // ── Collector
 export const collectorApi = {
+  run: () => api.post('/collector/run'),
   runSync: () => api.post('/collector/run/sync'),
   status:  () => api.get('/collector/status'),
 }

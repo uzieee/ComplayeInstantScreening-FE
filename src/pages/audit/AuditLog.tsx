@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Shield, Search, AlertTriangle, CheckCircle, LogIn, FileText, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { auditApi } from '@/services/api'
 import { cn } from '@/utils/cn'
 import { format, parseISO } from 'date-fns'
@@ -77,10 +78,16 @@ export default function AuditLogPage() {
             const acfg = ACTION_CFG[log.action] || { icon: Shield, color: 'text-gray-500', bg: 'bg-gray-100' }
             const Icon = acfg.icon
             const rcfg = RESULT_CFG[log.result] || null
+            const sessionId = log.details?.session_id
+            const isScreening = (log.action === 'screening' || log.action === 'batch_screening') && sessionId
+            const RowWrapper = ({ children, className }: { children: React.ReactNode; className: string }) =>
+              isScreening
+                ? <Link to={`/screening/history`} className={cn(className, 'cursor-pointer')}>{children}</Link>
+                : <div className={className}>{children}</div>
             return (
               <div key={log.id}>
                 {/* Desktop row */}
-                <div className="hidden md:grid grid-cols-[32px_1fr_120px_80px_100px_140px] gap-3 px-5 py-3.5 items-center hover:bg-gray-50/60 transition-colors">
+                <RowWrapper className="hidden md:grid grid-cols-[32px_1fr_120px_80px_100px_140px] gap-3 px-5 py-3.5 items-center hover:bg-gray-50/60 transition-colors">
                   <span className={cn('w-7 h-7 rounded-lg flex items-center justify-center', acfg.bg)}>
                     <Icon size={13} className={acfg.color} />
                   </span>
@@ -93,10 +100,10 @@ export default function AuditLogPage() {
                   <span className="text-xs text-gray-400">
                     {log.timestamp ? format(parseISO(log.timestamp), 'd MMM HH:mm') : '—'}
                   </span>
-                </div>
+                </RowWrapper>
 
                 {/* Mobile card */}
-                <div className="md:hidden flex items-start gap-3 px-4 py-3 hover:bg-gray-50/60 transition-colors">
+                <RowWrapper className="md:hidden flex items-start gap-3 px-4 py-3 hover:bg-gray-50/60 transition-colors">
                   <span className={cn('w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5', acfg.bg)}>
                     <Icon size={14} className={acfg.color} />
                   </span>
@@ -119,7 +126,7 @@ export default function AuditLogPage() {
                       </span>
                     </div>
                   </div>
-                </div>
+                </RowWrapper>
               </div>
             )
           })}

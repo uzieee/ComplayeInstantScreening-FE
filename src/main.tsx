@@ -20,6 +20,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         toastOptions={{
           style: { fontFamily: 'Inter, sans-serif', fontSize: '14px' },
           success: { iconTheme: { primary: '#E85D26', secondary: '#fff' } },
+          error: { duration: 6000 },
         }}
       />
     </QueryClientProvider>

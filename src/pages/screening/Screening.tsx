@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Search, Upload, ChevronDown, AlertTriangle, CheckCircle, Clock, ShieldAlert, Download, History } from 'lucide-react'
+import { Search, Upload, ChevronDown, AlertTriangle, CheckCircle, Clock, ShieldAlert, Download, History, Mail } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { Link } from 'react-router-dom'
-import { screeningApi, extractError } from '@/services/api'
+import { screeningApi, reportsApi, extractError } from '@/services/api'
 import { cn } from '@/utils/cn'
 
 const schema = z.object({
@@ -31,6 +31,8 @@ export default function ScreeningPage() {
   const [loading, setLoading] = useState(false)
   const [batchFile, setBatchFile] = useState<File | null>(null)
   const [batchResult, setBatchResult] = useState<any>(null)
+  const [emailRecipient, setEmailRecipient] = useState('')
+  const [emailSending, setEmailSending] = useState(false)
 
   const { register, handleSubmit, formState: { errors } } = useForm<FormData>({ resolver: zodResolver(schema) })
 
@@ -45,7 +47,7 @@ export default function ScreeningPage() {
   }
 
   const onBatch = async () => {
-    if (!batchFile) { toast.error('Select a CSV file first'); return }
+    if (!batchFile) { toast.error('Select a file first'); return }
     setLoading(true); setBatchResult(null)
     try {
       const res = await screeningApi.batch(batchFile)
@@ -63,6 +65,17 @@ export default function ScreeningPage() {
       a.download = `CIS_Report_${sessionId.slice(0, 8)}.pdf`; a.click()
       URL.revokeObjectURL(url)
     } catch { toast.error('Failed to download report') }
+  }
+
+  const sendEmailReport = async (sessionId: string) => {
+    if (!emailRecipient) { toast.error('Enter a recipient email'); return }
+    setEmailSending(true)
+    try {
+      await reportsApi.emailReport(sessionId, emailRecipient)
+      toast.success(`Report sent to ${emailRecipient}`)
+      setEmailRecipient('')
+    } catch (err) { toast.error(extractError(err)) }
+    finally { setEmailSending(false) }
   }
 
   const toggleSource = (s: string) =>
@@ -177,7 +190,7 @@ export default function ScreeningPage() {
               </div>
             )}
 
-            {result && !loading && <ScreeningResults result={result} onDownload={downloadReport} />}
+            {result && !loading && <ScreeningResults result={result} onDownload={downloadReport} emailRecipient={emailRecipient} setEmailRecipient={setEmailRecipient} onEmailReport={sendEmailReport} emailSending={emailSending} />}
           </div>
         </div>
       ) : (
@@ -185,13 +198,13 @@ export default function ScreeningPage() {
         <div className="max-w-2xl space-y-4">
           <div className="bg-white rounded-2xl border border-gray-100 shadow-card p-6">
             <h3 className="font-semibold text-gray-900 mb-1">Batch Screening</h3>
-            <p className="text-sm text-gray-500 mb-5">Upload a CSV with a <code className="bg-gray-100 px-1 rounded text-xs">name</code> column. Optional: <code className="bg-gray-100 px-1 rounded text-xs">country</code>, <code className="bg-gray-100 px-1 rounded text-xs">type</code></p>
+            <p className="text-sm text-gray-500 mb-5">Upload a CSV or Excel file with a <code className="bg-gray-100 px-1 rounded text-xs">name</code> column. Optional: <code className="bg-gray-100 px-1 rounded text-xs">country</code>, <code className="bg-gray-100 px-1 rounded text-xs">type</code></p>
 
             <label className="block w-full border-2 border-dashed border-gray-200 rounded-xl p-8 text-center cursor-pointer hover:border-[#F75835]/50 hover:bg-orange-50/30 transition-all">
               <Upload size={24} className="mx-auto text-gray-400 mb-2" />
-              <p className="text-sm font-medium text-gray-700">{batchFile ? batchFile.name : 'Click to upload CSV'}</p>
-              <p className="text-xs text-gray-400 mt-1">.csv files only</p>
-              <input type="file" accept=".csv" className="hidden" onChange={e => setBatchFile(e.target.files?.[0] || null)} />
+              <p className="text-sm font-medium text-gray-700">{batchFile ? batchFile.name : 'Click to upload file'}</p>
+              <p className="text-xs text-gray-400 mt-1">.csv or .xlsx files supported</p>
+              <input type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={e => setBatchFile(e.target.files?.[0] || null)} />
             </label>
 
             <button onClick={onBatch} disabled={loading || !batchFile}
@@ -227,7 +240,14 @@ export default function ScreeningPage() {
   )
 }
 
-function ScreeningResults({ result, onDownload }: { result: any; onDownload: (id: string) => void }) {
+function ScreeningResults({ result, onDownload, emailRecipient, setEmailRecipient, onEmailReport, emailSending }: {
+  result: any
+  onDownload: (id: string) => void
+  emailRecipient: string
+  setEmailRecipient: (v: string) => void
+  onEmailReport: (id: string) => void
+  emailSending: boolean
+}) {
   const cfg = RESULT_CFG[result.overall_result as keyof typeof RESULT_CFG] || RESULT_CFG.clear
   const Icon = cfg.icon
 
@@ -235,7 +255,7 @@ function ScreeningResults({ result, onDownload }: { result: any; onDownload: (id
     <div className="space-y-4">
       {/* Summary card */}
       <div className={cn('rounded-2xl border p-5', cfg.bg, cfg.border)}>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
             <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center', cfg.bg, 'border', cfg.border)}>
               <Icon size={20} className={cfg.color} />
@@ -245,9 +265,28 @@ function ScreeningResults({ result, onDownload }: { result: any; onDownload: (id
               <p className={cn('text-sm font-semibold', cfg.color)}>{cfg.label}</p>
             </div>
           </div>
-          <button onClick={() => onDownload(result.session_id)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#203864] text-white text-xs font-semibold hover:bg-[#162848] transition-colors">
-            <Download size={13} /> Download Report
+          <div className="flex items-center gap-2 flex-wrap">
+            <button onClick={() => onDownload(result.session_id)}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#203864] text-white text-xs font-semibold hover:bg-[#162848] transition-colors">
+              <Download size={13} /> Download PDF
+            </button>
+          </div>
+        </div>
+
+        {/* Email report row */}
+        <div className="mt-4 pt-4 border-t border-current border-opacity-10 flex items-center gap-2">
+          <input
+            type="email"
+            placeholder="Send report to email…"
+            value={emailRecipient}
+            onChange={e => setEmailRecipient(e.target.value)}
+            className="flex-1 rounded-xl border border-gray-200 bg-white/80 px-3 py-2 text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#F75835]/20 focus:border-[#F75835]"
+          />
+          <button
+            onClick={() => onEmailReport(result.session_id)}
+            disabled={emailSending || !emailRecipient}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F75835] text-white text-xs font-semibold hover:bg-[#e04a28] transition-colors disabled:opacity-60">
+            {emailSending ? <Spinner /> : <Mail size={12} />} Email Report
           </button>
         </div>
 

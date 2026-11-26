@@ -57,9 +57,11 @@ export default function SettingsPage() {
   const runCollector = async () => {
     setCollecting(true); setCollectorResult(null)
     try {
-      const res = await collectorApi.runSync()
-      setCollectorResult(res.data)
-      toast.success('Sanctions lists updated!')
+      // Use background endpoint — sync endpoint downloads all 8 lists and times out,
+      // which the error handler misinterprets as an auth failure causing logout.
+      await collectorApi.run()
+      setCollectorResult({ message: 'Update started in background — lists will refresh within a few minutes.' })
+      toast.success('Sanctions list update started in background!')
     } catch (err) { toast.error(extractError(err)) }
     finally { setCollecting(false) }
   }
@@ -187,22 +189,8 @@ export default function SettingsPage() {
           </button>
 
           {collectorResult && (
-            <div className="bg-gray-50 rounded-xl p-4 space-y-2">
-              <p className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">Collection Results</p>
-              {Object.entries(collectorResult.results || {}).map(([source, res]: [string, any]) => (
-                <div key={source} className="flex items-center justify-between text-sm">
-                  <span className="font-semibold text-gray-700">{source.toUpperCase()}</span>
-                  <span className={cn('text-xs', res.error ? 'text-red-500' : 'text-green-600')}>
-                    {res.error ? `Error: ${res.error}` : `${res.total || res.sdn || 0} entities`}
-                  </span>
-                </div>
-              ))}
-              {collectorResult.total_entities !== undefined && (
-                <div className="pt-2 border-t border-gray-200 flex items-center justify-between text-sm font-bold">
-                  <span>Total in database</span>
-                  <span className="text-[#203864]">{collectorResult.total_entities.toLocaleString()} entities</span>
-                </div>
-              )}
+            <div className="bg-green-50 border border-green-200 rounded-xl p-4 text-sm text-green-800">
+              {collectorResult.message || 'Update in progress…'}
             </div>
           )}
         </div>
