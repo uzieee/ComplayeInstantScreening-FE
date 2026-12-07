@@ -46,7 +46,10 @@ export default function LoginPage() {
       )
       const meRes = await authApi.me()
       setAuth(meRes.data, payload.access_token)
-      toast.success(`Welcome back, ${meRes.data.full_name}!`)
+      const greeting = payload.is_first_login
+        ? `Welcome, ${meRes.data.full_name}! 🎉`
+        : `Welcome back, ${meRes.data.full_name}!`
+      toast.success(greeting)
       navigate('/dashboard')
     } catch (err) {
       toast.error(extractError(err), { duration: 6000 })
@@ -69,7 +72,7 @@ export default function LoginPage() {
               letterSpacing: '-0.5px',
             }}
           >
-            Welcome back
+            Sign in
           </h1>
           <p className="mt-2 text-sm text-gray-400" style={{ fontFamily: "'Inter', sans-serif" }}>
             Sign in to your screening workspace
