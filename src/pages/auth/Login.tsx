@@ -46,10 +46,7 @@ export default function LoginPage() {
       )
       const meRes = await authApi.me()
       setAuth(meRes.data, payload.access_token)
-      const greeting = payload.is_first_login
-        ? `Welcome, ${meRes.data.full_name}! 🎉`
-        : `Welcome back, ${meRes.data.full_name}!`
-      toast.success(greeting)
+      toast.success(`Welcome, ${meRes.data.full_name}!`)
       navigate('/dashboard')
     } catch (err) {
       toast.error(extractError(err), { duration: 6000 })
