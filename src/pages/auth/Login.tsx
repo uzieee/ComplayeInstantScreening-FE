@@ -69,7 +69,7 @@ export default function LoginPage() {
               letterSpacing: '-0.5px',
             }}
           >
-            Sign in
+            Welcome
           </h1>
           <p className="mt-2 text-sm text-gray-400" style={{ fontFamily: "'Inter', sans-serif" }}>
             Sign in to your screening workspace
