@@ -12,7 +12,12 @@ const schema = z.object({
   name: z.string().min(2, 'Enter at least 2 characters'),
   entity_type: z.string().optional(),
   country: z.string().optional(),
-  date_of_birth: z.string().optional(),
+  date_of_birth: z.string().optional().refine(val => {
+    if (!val) return true
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false
+    const d = new Date(val)
+    return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === val
+  }, 'Invalid date — use YYYY-MM-DD'),
 })
 type FormData = z.infer<typeof schema>
 
